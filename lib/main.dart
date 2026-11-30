@@ -52,6 +52,13 @@ class _AuthGateState extends State<AuthGate> {
     'Спасск-Дальний',
   ];
 
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
   void _completeRegistration() {
     if (_nameCtrl.text.trim().isEmpty || _phoneCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -333,13 +340,11 @@ class _HomeRoleSwitcherState extends State<HomeRoleSwitcher> {
     );
   }
 
-  void _showTopUpDialog() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+  Widget _buildPaymentChip(BuildContext ctx, String method) {
+    return ChoiceChip(
+      label: Text(method),
+      selected: _paymentMethod == method,
+      onSelected: (_) {
+        setState(() => _paymentMethod = method);
+        Navigator.pop(ctx);
+      },
