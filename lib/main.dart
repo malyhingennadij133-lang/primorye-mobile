@@ -1,9 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-const String sbUrl = 'https://supabase.co';
-const String sbKey = 'sb_publishable_qBQ4m2v9X7KLe3pN6txlyZ_primorye_anon_key';
+const String sbUrl = 'https://' 'irwfyswmawiamejmisjg.supabase.co';
+const String sbKey = 'sb_publishable_9Y3IES6sn7s1onvGikCaNg_hsISZNc1';
 
 void main() => runApp(const RabotaTutMobileApp());
 
@@ -20,13 +21,204 @@ class RabotaTutMobileApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFFFFCC00),
         scaffoldBackgroundColor: const Color(0xFFFFF6F8),
       ),
-      home: const HomeRoleSwitcher(),
+      home: const AuthGate(),
     );
   }
 }
 
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  bool _isRegistered = false;
+  String _userName = '';
+  String _userPhone = '';
+  String _selectedCity = 'Артем';
+
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+
+  final List<String> _cities = [
+    'Артем',
+    'Владивосток',
+    'Уссурийск',
+    'Находка',
+    'Большой Камень',
+    'Арсеньев',
+    'Спасск-Дальний',
+  ];
+
+  void _completeRegistration() {
+    if (_nameCtrl.text.trim().isEmpty || _phoneCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Введите имя и номер телефона')),
+      );
+      return;
+    }
+    setState(() {
+      _userName = _nameCtrl.text.trim();
+      _userPhone = _phoneCtrl.text.trim();
+      _isRegistered = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isRegistered) {
+      return HomeRoleSwitcher(
+        userName: _userName,
+        userPhone: _userPhone,
+        initialCity: _selectedCity,
+        cities: _cities,
+      );
+    }
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFCC00),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.black, width: 3),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'РТ',
+                    style: TextStyle(
+                      fontSize: 36,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Работа Тут',
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Быстрый вызов специалистов и техники в Приморье',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.black54),
+                ),
+                const SizedBox(height: 28),
+                TextField(
+                  controller: _nameCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Ваше имя',
+                    prefixIcon: const Icon(Icons.person_outline),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: 'Номер телефона (+7...)',
+                    prefixIcon: const Icon(Icons.phone_outlined),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  value: _selectedCity,
+                  decoration: InputDecoration(
+                    labelText: 'Ваш город',
+                    prefixIcon: const Icon(Icons.location_city),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  items: _cities
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedCity = val);
+                  },
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFCC00),
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _completeRegistration,
+                    child: const Text(
+                      'Продолжить',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ServiceCategory {
+  final String id;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final int basePrice;
+
+  const ServiceCategory({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.basePrice,
+  });
+}
+
 class HomeRoleSwitcher extends StatefulWidget {
-  const HomeRoleSwitcher({super.key});
+  final String userName;
+  final String userPhone;
+  final String initialCity;
+  final List<String> cities;
+
+  const HomeRoleSwitcher({
+    super.key,
+    required this.userName,
+    required this.userPhone,
+    required this.initialCity,
+    required this.cities,
+  });
 
   @override
   State<HomeRoleSwitcher> createState() => _HomeRoleSwitcherState();
@@ -35,22 +227,85 @@ class HomeRoleSwitcher extends StatefulWidget {
 class _HomeRoleSwitcherState extends State<HomeRoleSwitcher> {
   bool _isWorkerMode = false;
   bool _loading = false;
-  String _selectedCity = 'Артём';
+
+  late String _selectedCity;
+  double _balance = 1500.0;
+  String _paymentMethod = 'Банковская карта';
+
+  int _selectedServiceIndex = 0;
   int _workersNeeded = 2;
 
-  final List<String> _cities = [
-    'Артём',
-    'Владивосток',
-    'Уссурийск',
-    'Находка',
-    'Большой Камень',
-  ];
+  bool _isSearching = false;
+  String _searchStatusText = '';
+  Timer? _searchTimer;
 
   final _addressCtrl = TextEditingController();
-  final _descCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController();
+  final _commentCtrl = TextEditingController();
 
-  List<Map<String, dynamic>> _orders = [];
+  final List<ServiceCategory> _services = const [
+    ServiceCategory(
+      id: 'loaders',
+      title: 'Грузчики',
+      subtitle: 'До 30 чел.',
+      icon: Icons.fitness_center,
+      color: Color(0xFFFFCC00),
+      basePrice: 600,
+    ),
+    ServiceCategory(
+      id: 'cargo_taxi',
+      title: 'Грузотакси',
+      subtitle: 'Фургоны, борт',
+      icon: Icons.local_shipping,
+      color: Color(0xFFFF9800),
+      basePrice: 1200,
+    ),
+    ServiceCategory(
+      id: 'special_tech',
+      title: 'Спецтехника',
+      subtitle: 'Краны, экскаваторы',
+      icon: Icons.agriculture,
+      color: Color(0xFF4CAF50),
+      basePrice: 2500,
+    ),
+    ServiceCategory(
+      id: 'handyman',
+      title: 'Разнорабочие',
+      subtitle: 'Уборка, стройка',
+      icon: Icons.engineering,
+      color: Color(0xFF2196F3),
+      basePrice: 550,
+    ),
+    ServiceCategory(
+      id: 'masters',
+      title: 'Мастера',
+      subtitle: 'Сантехник, электрик',
+      icon: Icons.build,
+      color: Color(0xFF9C27B0),
+      basePrice: 1000,
+    ),
+    ServiceCategory(
+      id: 'nanny',
+      title: 'Няня',
+      subtitle: 'Присмотр за детьми',
+      icon: Icons.child_friendly,
+      color: Color(0xFFE91E63),
+      basePrice: 500,
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedCity = widget.initialCity;
+  }
+
+  @override
+  void dispose() {
+    _searchTimer?.cancel();
+    _addressCtrl.dispose();
+    _commentCtrl.dispose();
+    super.dispose();
+  }
 
   Map<String, String> get _headers => {
         'apikey': sbKey,
@@ -59,216 +314,32 @@ class _HomeRoleSwitcherState extends State<HomeRoleSwitcher> {
         'Prefer': 'return=representation',
       };
 
-  @override
-  void initState() {
-    super.initState();
-    _loadOrders();
-  }
-
-  Future<void> _loadOrders() async {
-    setState(() => _loading = true);
-    try {
-      final uri = Uri.parse(
-        '$sbUrl/rest/v1/orders?status=eq.active&order=created_at.desc',
-      );
-      final res = await http.get(uri, headers: _headers);
-      if (res.statusCode == 200) {
-        final List data = jsonDecode(res.body);
-        setState(() => _orders = data.cast<Map<String, dynamic>>());
-      }
-    } catch (_) {
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _createOrder() async {
-    if (_addressCtrl.text.trim().isEmpty || _phoneCtrl.text.trim().isEmpty) {
-      _msg('Укажите адрес и телефон');
-      return;
-    }
-
-    setState(() => _loading = true);
-    final payload = {
-      'city': _selectedCity,
-      'address': _addressCtrl.text.trim(),
-      'description': _descCtrl.text.trim(),
-      'phone': _phoneCtrl.text.trim(),
-      'workers_needed': _workersNeeded,
-      'workers_joined': 0,
-      'status': 'active',
-    };
-
-    try {
-      final res = await http.post(
-        Uri.parse('$sbUrl/rest/v1/orders'),
-        headers: _headers,
-        body: jsonEncode(payload),
-      );
-      if (res.statusCode == 201 || res.statusCode == 200) {
-        _addressCtrl.clear();
-        _descCtrl.clear();
-        _msg('Заявка создана! Требуется человек: $_workersNeeded');
-        await _loadOrders();
-      } else {
-        setState(() {
-          _orders.insert(0, {'id': DateTime.now().millisecondsSinceEpoch, ...payload});
-        });
-        _msg('Заявка добавлена локально (проверьте URL Supabase)');
-      }
-    } catch (_) {
-      setState(() {
-        _orders.insert(0, {'id': DateTime.now().millisecondsSinceEpoch, ...payload});
-      });
-      _msg('Заявка добавлена локально');
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _acceptOrder(Map<String, dynamic> order) async {
-    final int needed = (order['workers_needed'] ?? 1) as int;
-    final int joined = ((order['workers_joined'] ?? 0) as int) + 1;
-    final bool isClosed = joined >= needed;
-    final String newStatus = isClosed ? 'closed' : 'active';
-
-    setState(() {
-      if (isClosed) {
-        _orders.removeWhere((o) => o['id'] == order['id']);
-      } else {
-        order['workers_joined'] = joined;
-      }
-    });
-
-    _msg(isClosed
-        ? 'Набрано $joined из $needed чел. Заявка автоматически закрыта!'
-        : 'Вы откликнулись ($joined из $needed чел.)');
-
-    try {
-      await http.patch(
-        Uri.parse('$sbUrl/rest/v1/orders?id=eq.${order['id']}'),
-        headers: _headers,
-        body: jsonEncode({'workers_joined': joined, 'status': newStatus}),
-      );
-    } catch (_) {}
-  }
-
-  void _msg(String text) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Работа Тут', style: TextStyle(fontWeight: FontWeight.bold)),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: ChoiceChip(
-              label: Text(_isWorkerMode ? 'Я исполнитель' : 'Я заказчик'),
-              selected: _isWorkerMode,
-              onSelected: (v) => setState(() => _isWorkerMode = v),
-            ),
+  Widget _buildTopUpButton(BuildContext ctx, int amount) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFFFCC00),
+            foregroundColor: Colors.black,
           ),
-        ],
+          onPressed: () {
+            setState(() => _balance += amount);
+            Navigator.pop(ctx);
+          },
+          child: Text('+$amount ₽'),
+        ),
       ),
-      body: _isWorkerMode ? _buildWorkerView() : _buildCustomerView(),
     );
   }
 
-  Widget _buildCustomerView() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        DropdownButtonFormField<String>(
-          value: _selectedCity,
-          decoration: const InputDecoration(labelText: 'Город', border: OutlineInputBorder()),
-          items: _cities.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-          onChanged: (v) => setState(() => _selectedCity = v!),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _addressCtrl,
-          decoration: const InputDecoration(labelText: 'Адрес подачи', border: OutlineInputBorder()),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _descCtrl,
-          decoration: const InputDecoration(labelText: 'Что нужно сделать', border: OutlineInputBorder()),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _phoneCtrl,
-          keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(labelText: 'Телефон заказчика', border: OutlineInputBorder()),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text('Количество грузчиков (до 30):', style: TextStyle(fontWeight: FontWeight.w600)),
-            Text('$_workersNeeded чел.', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          ],
-        ),
-        Slider(
-          value: _workersNeeded.toDouble(),
-          min: 1,
-          max: 30,
-          divisions: 29,
-          label: '$_workersNeeded',
-          onChanged: (v) => setState(() => _workersNeeded = v.round()),
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _loading ? null : _createOrder,
-          child: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
-            child: Text('Создать заявку', style: TextStyle(fontSize: 16)),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildWorkerView() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_orders.isEmpty) {
-      return Center(
+  void _showTopUpDialog() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Активных заявок пока нет'),
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: _loadOrders, child: const Text('Обновить')),
-          ],
-        ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _loadOrders,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(12),
-        itemCount: _orders.length,
-        itemBuilder: (_, i) {
-          final o = _orders[i];
-          final joined = o['workers_joined'] ?? 0;
-          final needed = o['workers_needed'] ?? 1;
-          return Card(
-            child: ListTile(
-              title: Text('${o['city']} — ${o['address']}'),
-              subtitle: Text('${o['description'] ?? ''}\nНабрано: $joined из $needed чел.'),
-              isThreeLine: true,
-              trailing: FilledButton(
-                onPressed: () => _acceptOrder(o),
-                child: const Text('Взять'),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
