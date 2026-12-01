@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 const String supabaseUrl = 'https://supabase.co';
-const String supabaseAnonKey = 'ВАШ_КЛЮЧ_SB_PUBLISHABLE';
+const String supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlyd2Z5c3dtYXdpYW1lamptc2pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NjA2MjMsImV4cCI6MjExMDAzNjYyM30.qmDBL4HMhnS_-hGkC2DAdfY5uKlnP34KhtxDM5u9K3o';
 
 void main() {
   runApp(const RabotaTutMobileApp());
@@ -223,7 +223,7 @@ class HomeRoleSwitcher extends StatefulWidget {
 }
 
 class _HomeRoleSwitcherState extends State<HomeRoleSwitcher> {
-  int _selectedRoleIndex = 0; // 0 = Заказчик, 1 = Исполнитель
+  int _selectedRoleIndex = 0;
   int _balance = 0;
 
   void _addBalance(int amount) {
@@ -602,10 +602,13 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen> {
           TextField(
             controller: _addressController,
             decoration: InputDecoration(
-              labelText: 'Адрес подачи (${widget.userCity})',
+              labelText: 'Адрес подачи',
+              hintText: 'Например: ул. Кирова, 45',
               filled: true,
               fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -613,10 +616,13 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen> {
             controller: _commentController,
             maxLines: 2,
             decoration: InputDecoration(
-              labelText: 'Комментарий к заказу (этаж, лифт, груз)',
+              labelText: 'Комментарий к заказу (необязательно)',
+              hintText: 'Этаж, лифт, что нужно перенести...',
               filled: true,
               fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -630,7 +636,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen> {
             children: [
               _buildPaymentChip('Наличные'),
               _buildPaymentChip('Перевод на карту'),
-              _buildPaymentChip('С баланса'),
+              _buildPaymentChip('Безнал (ИП/ООО)'),
             ],
           ),
           const SizedBox(height: 20),
@@ -638,7 +644,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.black,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -658,12 +664,34 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 54,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFFCC00),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 54,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFFCC00),
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: _isSubmitting ? null : _createOrder,
+                child: _isSubmitting
+                    ? const CircularProgressIndicator(color: Colors.black)
+                    : const Text(
+                        'ОФОРМИТЬ ЗАКАЗ',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class WorkerOrdersFeedScreen extends StatefulWidget {
   final String userName;
   final String userPhone;
@@ -693,70 +721,95 @@ class _WorkerOrdersFeedScreenState extends State<WorkerOrdersFeedScreen> {
   Future<void> _fetchOrders() async {
     setState(() => _isLoading = true);
     try {
+      final url = Uri.parse(
+        '$supabaseUrl/rest/v1/orders?status=eq.active&order=created_at.desc',
+      );
       final response = await http.get(
-        Uri.parse('$supabaseUrl/rest/v1/orders?select=*&order=id.desc'),
+        url,
         headers: {
           'apikey': supabaseAnonKey,
           'Authorization': 'Bearer $supabaseAnonKey',
         },
       );
-      if (response.statusCode == 200 && mounted) {
+      if (response.statusCode == 200) {
         setState(() {
-          _orders = jsonDecode(response.body) as List<dynamic>;
+          _orders = jsonDecode(response.body);
           _isLoading = false;
         });
-        return;
+      } else {
+        setState(() => _isLoading = false);
       }
-    } catch (_) {}
-
-    if (mounted) {
+    } catch (_) {
       setState(() => _isLoading = false);
     }
   }
 
-  Future<void> _acceptOrder(dynamic orderId) async {
+  Future<void> _acceptOrder(Map<String, dynamic> order) async {
+    final int needed = (order['workers_needed'] ?? 1) as int;
+    final int hired = (order['workers_hired'] ?? 0) as int;
+    if (hired >= needed) return;
+
+    final int updatedHired = hired + 1;
+    final String newStatus = updatedHired >= needed ? 'closed' : 'active';
+
     try {
-      await http.patch(
-        Uri.parse('$supabaseUrl/rest/v1/orders?id=eq.$orderId'),
+      final url = Uri.parse('$supabaseUrl/rest/v1/orders?id=eq.${order['id']}');
+      final response = await http.patch(
+        url,
         headers: {
           'apikey': supabaseAnonKey,
           'Authorization': 'Bearer $supabaseAnonKey',
           'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
         },
         body: jsonEncode({
-          'status': 'accepted',
-          'worker_name': widget.userName,
-          'worker_phone': widget.userPhone,
+          'workers_hired': updatedHired,
+          'status': newStatus,
         }),
       );
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              newStatus == 'closed'
+                  ? 'Вы приняты! Набор закрыт ($updatedHired из $needed).'
+                  : 'Вы откликнулись на заявку ($updatedHired из $needed).',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+        _fetchOrders();
+      }
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Вы откликнулись на заказ!')),
+        SnackBar(content: Text('Ошибка отклика: $e')),
       );
-      _fetchOrders();
-    } catch (_) {}
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: Colors.black));
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.black),
+      );
     }
 
     if (_orders.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('Активных заказов пока нет', style: TextStyle(fontSize: 16)),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFFCC00),
-                foregroundColor: Colors.black,
+      return RefreshIndicator(
+        onRefresh: _fetchOrders,
+        child: ListView(
+          children: const [
+            SizedBox(height: 120),
+            Center(
+              child: Text(
+                'Активных заявок пока нет.\nПотяните вниз для обновления.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: Colors.grey),
               ),
-              onPressed: _fetchOrders,
-              child: const Text('Обновить список'),
             ),
           ],
         ),
@@ -769,14 +822,20 @@ class _WorkerOrdersFeedScreenState extends State<WorkerOrdersFeedScreen> {
         padding: const EdgeInsets.all(16),
         itemCount: _orders.length,
         itemBuilder: (context, index) {
-          final item = _orders[index] as Map<String, dynamic>;
-          final status = item['status']?.toString() ?? 'new';
+          final order = _orders[index];
+          final int needed = (order['workers_needed'] ?? 1) as int;
+          final int hired = (order['workers_hired'] ?? 0) as int;
+          final int left = (needed - hired).clamp(0, 30);
+
           return Card(
-            margin: const EdgeInsets.only(bottom: 12),
             color: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            elevation: 2,
+            margin: const EdgeInsets.only(bottom: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -784,50 +843,64 @@ class _WorkerOrdersFeedScreenState extends State<WorkerOrdersFeedScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${item['service_type'] ?? 'Услуга'} (${item['workers_count'] ?? 1} чел.)',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        '${order['city'] ?? widget.userCity}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
-                      Text(
-                        '${item['price'] ?? 0} ₽',
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFCC00),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '${order['total_price'] ?? 0} ₽',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Text('Адрес: ${item['city'] ?? ''}, ${item['address'] ?? ''}'),
-                  Text('Время: ${item['hours'] ?? 1} ч • Оплата: ${item['payment_method'] ?? ''}'),
-                  if ((item['comment'] ?? '').toString().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        'Комментарий: ${item['comment']}',
-                        style: const TextStyle(color: Colors.black54),
-                      ),
-                    ),
+                  const SizedBox(height: 8),
+                  Text('Адрес: ${order['address'] ?? 'Не указан'}'),
+                  if ((order['description'] ?? '').toString().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text('Задача: ${order['description']}'),
+                  ],
+                  const SizedBox(height: 8),
+                  Text(
+                    'Набрано: $hired из $needed чел. (осталось мест: $left)',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
+                    height: 44,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: status == 'new'
-                            ? const Color(0xFFFFCC00)
-                            : Colors.grey.shade300,
-                        foregroundColor: Colors.black,
+                        backgroundColor: Colors.black,
+                        foregroundColor: const Color(0xFFFFCC00),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
-                      onPressed: status == 'new' ? () => _acceptOrder(item['id']) : null,
-                      child: Text(
-                        status == 'new' ? 'ВЗЯТЬ ЗАКАЗ' : 'ЗАКАЗ В РАБОТЕ',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      onPressed: left > 0 ? () => _acceptOrder(order) : null,
+                      child: const Text(
+                        'ВЗЯТЬ ЗАКАЗ',
+                        style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
                 ],
-                      ),
-                    ),
-                  ),
-                );
-              },
+              ),
             ),
+          );
+        },
+      ),
     );
   }
 }
