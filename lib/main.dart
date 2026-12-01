@@ -348,3 +348,6 @@ class _HomeRoleSwitcherState extends State<HomeRoleSwitcher> {
         setState(() => _paymentMethod = method);
         Navigator.pop(ctx);
       },
+    );
+  }
+}
