@@ -822,11 +822,12 @@ class _WorkerOrdersFeedScreenState extends State<WorkerOrdersFeedScreen> {
                     ),
                   ),
                 ],
-              ),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
 }
