@@ -664,7 +664,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen> {
               ],
             ),
           ),
-            const SizedBox(height: 16),
+                      const SizedBox(height: 16),
             SizedBox(
               height: 54,
               child: ElevatedButton(
@@ -675,8 +675,8 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                onPressed: _isSubmitting ? null : _createOrder,
-                child: _isSubmitting
+                onPressed: _isSending ? null : _submitOrder,
+                child: _isSending
                     ? const CircularProgressIndicator(color: Colors.black)
                     : const Text(
                         'ОФОРМИТЬ ЗАКАЗ',
@@ -722,7 +722,7 @@ class _WorkerOrdersFeedScreenState extends State<WorkerOrdersFeedScreen> {
     setState(() => _isLoading = true);
     try {
       final url = Uri.parse(
-        '$supabaseUrl/rest/v1/orders?status=eq.active&order=created_at.desc',
+        '$supabaseUrl/rest/v1/orders?status=eq.new&order=created_at.desc',
       );
       final response = await http.get(
         url,
@@ -745,12 +745,12 @@ class _WorkerOrdersFeedScreenState extends State<WorkerOrdersFeedScreen> {
   }
 
   Future<void> _acceptOrder(Map<String, dynamic> order) async {
-    final int needed = (order['workers_needed'] ?? 1) as int;
+    final int needed = (order['workers_count'] ?? 1) as int;
     final int hired = (order['workers_hired'] ?? 0) as int;
     if (hired >= needed) return;
 
     final int updatedHired = hired + 1;
-    final String newStatus = updatedHired >= needed ? 'closed' : 'active';
+    final String newStatus = updatedHired >= needed ? 'closed' : 'new';
 
     try {
       final url = Uri.parse('$supabaseUrl/rest/v1/orders?id=eq.${order['id']}');
@@ -823,7 +823,7 @@ class _WorkerOrdersFeedScreenState extends State<WorkerOrdersFeedScreen> {
         itemCount: _orders.length,
         itemBuilder: (context, index) {
           final order = _orders[index];
-          final int needed = (order['workers_needed'] ?? 1) as int;
+          final int needed = (order['workers_count'] ?? 1) as int;
           final int hired = (order['workers_hired'] ?? 0) as int;
           final int left = (needed - hired).clamp(0, 30);
 
@@ -859,7 +859,7 @@ class _WorkerOrdersFeedScreenState extends State<WorkerOrdersFeedScreen> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '${order['total_price'] ?? 0} ₽',
+                          '${order['price'] ?? 0} ₽',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -867,9 +867,9 @@ class _WorkerOrdersFeedScreenState extends State<WorkerOrdersFeedScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text('Адрес: ${order['address'] ?? 'Не указан'}'),
-                  if ((order['description'] ?? '').toString().isNotEmpty) ...[
+                  if ((order['comment'] ?? '').toString().isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text('Задача: ${order['description']}'),
+                    Text('Задача: ${order['comment']}'),
                   ],
                   const SizedBox(height: 8),
                   Text(
