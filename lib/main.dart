@@ -602,7 +602,47 @@ class _MainShellScreenState extends State<MainShellScreen> {
                           top: -6,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
+                            decoration: BoxDecoration(                              color: Colors.redAccent,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '$count',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    srv['title'] ?? '',
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'от ${srv['base_price']} ${srv['price_unit']}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark ? Colors.white54 : Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
      class ClientTaxiMapOrderScreen extends StatefulWidget {
   final String userPhone;
   final VoidCallback onOrderCreated;
@@ -1980,4 +2020,4 @@ class WorkerOrdersListScreen extends StatelessWidget {
     );
   }
 }
-          }
+          
