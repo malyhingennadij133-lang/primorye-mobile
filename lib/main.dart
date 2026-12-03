@@ -1170,25 +1170,6 @@ class ArtyomMapScreen extends StatelessWidget {
     );
   }
 }
-
-          ),
-          Positioned(
-            right: 16,
-            bottom: MediaQuery.of(context).size.height * 0.49,
-            child: GestureDetector(
-              onTap: () => _mapController.move(_artyomPin, 15.0),
-              child: Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: cardBg,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: accent.withOpacity(0.35)),
-                ),
-                child: Icon(Icons.near_me, color: accent, size: 22),
-              ),
-            ),
-          ),
 class OrdersHistoryScreen extends StatelessWidget {
   final List<Map<String, dynamic>> allOrders;
   final String userPhone;
